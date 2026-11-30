@@ -1,0 +1,8 @@
+node_modules/
+.venv/
+# Participant photos and generated test photos never leave this machine.
+foto/*
+!foto/.gitkeep
+sentetik/
+sentetik-kontrol/
+*.csv

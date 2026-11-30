@@ -1,0 +1,14 @@
+{
+  "name": "renk-analizi-deney",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Measures whether white-paper calibration makes phone-photo colour analysis repeatable across lighting",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.2.3"
+  }
+}
