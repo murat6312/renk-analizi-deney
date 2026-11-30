@@ -220,7 +220,10 @@ function renderPeople({ raw, cal, conditions }) {
           return n(axes ? `${num(axes.value)} / ${num(axes.hue)}°` : '—');
         }),
         n(num(person.withinDeltaE)),
-        el('span', { className: person.stableShare < 1 ? 'changed' : '', textContent: pct(person.stableShare) }),
+        el('span', {
+          className: person.stableShare < CRITERIA.minStable ? 'changed' : '',
+          textContent: pct(person.stableShare),
+        }),
       ]);
     }
   }
