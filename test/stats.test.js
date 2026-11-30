@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildUnits, classify, icc, median, summarize, thresholds } from '../lib/stats.js';
+import { buildUnits, icc, median, summarize } from '../lib/stats.js';
 
 const close = (actual, expected, tol) =>
   assert.ok(Math.abs(actual - expected) <= tol, `${actual} is not within ${tol} of ${expected}`);
@@ -64,23 +64,45 @@ test('median units collapse the photos of one lighting condition', () => {
   assert.equal(units[0].iris, null);
 });
 
-test('classification gives four seasons and a sub-type', () => {
-  const units = buildUnits(makeRecords(), 'cal', 'median');
-  const thr = thresholds(units);
-  const seasons = new Set(units.map((u) => classify(u, thr).season4));
-  assert.ok(seasons.size >= 3, 'the sample should spread over several seasons');
-  assert.match(classify(units[0], thr).season12, /^(spring|summer|autumn|winter):(hue|value|chroma)$/);
+test('an axis on which everyone is identical counts as unstable', () => {
+  const lab = (l) => ({ skin: [l, 10, 10], hair: null, iris: null });
+  const photo = (person, condition, l) => ({ person, condition, file: 'x', raw: lab(l), cal: lab(l) });
+  const records = [photo('a', 'day', 38), photo('a', 'lamp', 42), photo('b', 'day', 60), photo('b', 'lamp', 60)];
+  // Hue is the same for both people, so no hue threshold can tell them apart.
+  assert.equal(summarize(records).cal.stability.median.season, 0);
+});
+
+test('label stability multiplies the per-axis chances that a threshold misses the person', () => {
+  const unit = (l, b) => ({ skin: [l, 10, b], hair: null, iris: null });
+  const photo = (person, condition, l, b) => ({ person, condition, file: 'x', raw: unit(l, b), cal: unit(l, b) });
+  const records = [
+    photo('a', 'day', 38, 10),
+    photo('a', 'lamp', 42, 10),
+    photo('b', 'day', 60, 30),
+    photo('b', 'lamp', 60, 30),
+  ];
+  const s = summarize(records);
+  // Lightness: a spans 38..42, 2 of the 20-wide range 40..60 -> keeps its label with chance 0.9.
+  // Hue: neither person moves -> chance 1. Person b never moves at all.
+  close(s.cal.perPerson.find((p) => p.person === 'a').stableShare, 0.9, 1e-9);
+  close(s.cal.perPerson.find((p) => p.person === 'b').stableShare, 1, 1e-9);
+  close(s.cal.stability.median.season, 0.95, 1e-9);
 });
 
 test('passes when calibration removes the lighting effect', () => {
-  const s = summarize(makeRecords());
-  assert.equal(s.persons, 8);
-  assert.equal(s.cal.stability.median.season4.allSame, 1);
-  assert.ok(s.raw.stability.median.season4.allSame <= 0.5);
-  assert.ok(s.cal.withinDeltaE.skin < 1);
-  assert.ok(s.raw.withinDeltaE.skin > 8);
-  assert.ok(s.cal.icc.skinHue > 0.95);
-  assert.equal(s.verdict.status, 'pass');
+  for (const persons of [7, 8]) {
+    const s = summarize(makeRecords({ persons }));
+    assert.equal(s.persons, persons);
+    assert.ok(s.cal.stability.median.season > 0.95);
+    assert.ok(s.cal.stability.single.season > 0.9);
+    assert.ok(s.cal.stability.median.fine <= s.cal.stability.median.season);
+    assert.ok(s.raw.stability.median.season < 0.6);
+    assert.ok(s.cal.withinDeltaE.skin < 1);
+    assert.ok(s.raw.withinDeltaE.skin > 8);
+    assert.ok(s.cal.icc.skinHue > 0.95);
+    assert.equal(Object.keys(s.cal.perPerson[0].byCondition).length, 4);
+    assert.equal(s.verdict.status, 'pass');
+  }
 });
 
 test('fails when calibrated measurements are still noisy', () => {

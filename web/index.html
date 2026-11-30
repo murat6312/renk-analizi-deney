@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Renk analizi tekrarlanabilirlik deneyi</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <h1>Renk analizi tekrarlanabilirlik deneyi</h1>
+    <p class="lead">
+      Soru: beyaz kâğıtla kalibrasyon, aynı kişinin farklı ışıklarda aynı sonucu almasını sağlıyor mu?
+      Fotoğraflar bu bilgisayarda işlenir, hiçbir yere gönderilmez.
+    </p>
+
+    <section class="controls">
+      <button id="run" type="button">Ölç</button>
+      <span id="status">Fotoğraf klasörü: <code id="set"></code></span>
+    </section>
+
+    <section id="verdict" hidden></section>
+    <section id="summary" hidden></section>
+    <section id="people" hidden></section>
+    <section id="export" hidden></section>
+    <section id="problems" hidden></section>
+    <section id="thumbs" hidden></section>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
